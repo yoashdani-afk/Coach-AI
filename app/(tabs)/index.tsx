@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ScrollView, View, Text, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +5,6 @@ import {
   HomeBrandBar,
   HomeEmptyReports,
   HomeHallOfFameCard,
-  HomeHowItWorksController,
   HomeIdentityUsageCard,
   HomeLatestReportCard,
   HomeSectionEnter,
@@ -24,11 +22,11 @@ import { getRemainingAnalyses, useProfileStore } from '@/stores/profileStore';
 import { isDevUnlimitedAnalyses } from '@/lib/analysisCredits';
 import { getAnalysisLimit, proPaywallHref } from '@/lib/entitlements';
 import { useIsPro } from '@/stores/entitlementStore';
+import { isDevPreviewMode } from '@/lib/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const profile = useProfileStore((s) => s.profile);
   const isPro = useIsPro();
   const analysesMonthlyLimit = useProfileStore((s) => s.analysesMonthlyLimit);
@@ -68,14 +66,14 @@ export default function HomeScreen() {
     <View className="flex-1 bg-background">
       <ScrollView
         contentContainerStyle={{
-          paddingTop: 8,
+          paddingTop: (isDevPreviewMode ? 0 : insets.top) + 8,
           paddingBottom: insets.bottom + 28,
         }}
         showsVerticalScrollIndicator={false}
       >
         <View className="px-4 gap-3.5">
           <HomeSectionEnter index={next()}>
-            <HomeBrandBar onInfoPress={() => setHowItWorksOpen(true)} />
+            <HomeBrandBar />
           </HomeSectionEnter>
 
           <HomeSectionEnter index={next()}>
@@ -155,11 +153,6 @@ export default function HomeScreen() {
           </HomeSectionEnter>
         </View>
       </ScrollView>
-
-      <HomeHowItWorksController
-        open={howItWorksOpen}
-        onClose={() => setHowItWorksOpen(false)}
-      />
     </View>
   );
 }

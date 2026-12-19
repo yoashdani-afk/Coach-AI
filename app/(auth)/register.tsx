@@ -128,7 +128,7 @@ export default function RegisterScreen() {
       }
 
       setSignedIn(true);
-      router.replace('/(onboarding)/setup');
+      router.replace('/(onboarding)/quiz');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
       setFormError(message);

@@ -18,6 +18,8 @@ import {
   type CoachMessage,
 } from '@/chat/CoachMessage';
 import { DemoCoach } from '@/chat/DemoCoach';
+import { askCoach } from '@/chat/coachChatClient';
+import { useProfileStore } from '@/stores/profileStore';
 import type { CoachingReport } from '@/types/analysis';
 
 interface CoachChatProps {
@@ -28,6 +30,7 @@ export function CoachChat({ report }: CoachChatProps) {
   const [messages, setMessages] = useState<CoachMessage[]>(() => getChatSession(report.id));
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const profile = useProfileStore((s) => s.profile);
   const seeded = useRef(false);
 
   useEffect(() => {
@@ -48,6 +51,7 @@ export function CoachChat({ report }: CoachChatProps) {
     const trimmed = text.trim();
     if (!trimmed || isTyping) return;
 
+    const history = [...getChatSession(report.id)];
     const userMessage = createCoachMessage('user', trimmed);
     appendChatMessage(report.id, userMessage);
     setMessages((prev) => [...prev, userMessage]);
@@ -55,10 +59,15 @@ export function CoachChat({ report }: CoachChatProps) {
     Keyboard.dismiss();
     setIsTyping(true);
 
-    // Brief pause so the reply feels considered, not instant.
-    await new Promise((resolve) => setTimeout(resolve, 650));
+    let replyText: string;
+    try {
+      replyText = await askCoach({ report, profile, history, question: trimmed });
+    } catch (error) {
+      // Offline or server down: answer from the report itself rather than failing.
+      console.warn('[CoachChat] Falling back to report-based reply', error);
+      replyText = DemoCoach.generateResponse(report, trimmed);
+    }
 
-    const replyText = DemoCoach.generateResponse(report, trimmed);
     const coachMessage = createCoachMessage('coach', replyText);
     appendChatMessage(report.id, coachMessage);
     setMessages((prev) => [...prev, coachMessage]);
@@ -77,7 +86,7 @@ export function CoachChat({ report }: CoachChatProps) {
         </View>
         <View className="flex-1">
           <Text className="text-text-primary text-lg font-bold">Ask Your Coach</Text>
-          <Text className="text-text-muted text-xs">Demo coach — responses based on your report</Text>
+          <Text className="text-text-muted text-xs">AI coach — answers grounded in this clip's report</Text>
         </View>
       </View>
 
@@ -122,6 +131,7 @@ export function CoachChat({ report }: CoachChatProps) {
               className="flex-1 bg-surface-elevated border border-border rounded-xl px-4 py-3 text-text-primary text-base max-h-[100px]"
               textAlignVertical="top"
               onSubmitEditing={handleSend}
+              submitBehavior="submit"
               returnKeyType="send"
             />
             <Pressable

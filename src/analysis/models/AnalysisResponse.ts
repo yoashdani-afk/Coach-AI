@@ -22,6 +22,8 @@ export interface AnalysisResponse {
   primaryImprovementArea?: string | null;
   /** Performance mode only — null when area is null. */
   primaryImprovementReasoning?: string | null;
+  /** How Gemini described the player it analysed (e.g. "white shirt, black shorts"). */
+  analysedPlayer?: string;
 }
 
 export interface InsufficientEvidenceResponse {

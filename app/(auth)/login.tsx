@@ -57,7 +57,7 @@ export default function LoginScreen() {
       if (hasCompleteProfile(profile)) {
         router.replace('/(tabs)');
       } else {
-        router.replace('/(onboarding)/setup');
+        router.replace('/(onboarding)/quiz');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';

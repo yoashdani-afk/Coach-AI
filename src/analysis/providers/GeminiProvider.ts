@@ -15,7 +15,8 @@ import {
 } from '@/lib/analysisErrors';
 
 const ANALYSE_PATH = '/api/analyse-video';
-const REQUEST_TIMEOUT_MS = 120_000;
+// Gemini Pro can take 2–3 min on high-res clips; the server polls until done.
+const REQUEST_TIMEOUT_MS = 300_000;
 
 function inferMimeType(fileName: string | null): string {
   const name = (fileName ?? '').toLowerCase();

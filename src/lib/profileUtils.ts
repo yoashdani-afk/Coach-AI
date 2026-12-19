@@ -139,11 +139,9 @@ export function isExpandedProfileComplete(profile: PlayerProfile): boolean {
       return false;
     }
   }
-  if (profile.countryPlayingIn.trim().length < 2) return false;
-  if (profile.yearsPlayingFootball < 0 || profile.yearsInPrimaryPosition < 0) return false;
-  if (profile.yearsInPrimaryPosition > profile.yearsPlayingFootball) return false;
+  // Country, years playing and playing style are optional extras (Profile → Edit).
+  // Only what the analysis needs is required.
   if (!profile.mainPosition || !profile.preferredFoot || !profile.playingLevel) return false;
-  if (profile.playingStyle.length < 1) return false;
   if (profile.improvementGoals.length < 1 || profile.feedbackAreas.length < 1) return false;
   return true;
 }

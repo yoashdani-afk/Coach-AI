@@ -29,7 +29,7 @@ export default function Index() {
   }
 
   if (isSignedIn) {
-    return <Redirect href="/(onboarding)/setup" />;
+    return <Redirect href="/(onboarding)/quiz" />;
   }
 
   return <Redirect href="/(auth)/register" />;

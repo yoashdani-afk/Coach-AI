@@ -208,6 +208,8 @@ interface BaseReport {
   title: string;
   summary: string;
   playerSelection: PlayerSelection;
+  /** Gemini's description of the player it actually analysed. Optional: older reports / servers. */
+  analysedPlayer?: string;
 }
 
 export interface CoachMeReport extends BaseReport {
@@ -230,6 +232,8 @@ export interface PerformanceReport extends BaseReport {
   biggestImprovement: string;
   coachSummary: string;
   trainingRecommendation: string;
+  /** Every training drill Gemini suggested (trainingRecommendation is the first). */
+  trainingSteps?: string[];
   /** Gemini primary focus skill label, or null if no clear single weakness. */
   primaryImprovementArea?: string | null;
   primaryImprovementReasoning?: string | null;

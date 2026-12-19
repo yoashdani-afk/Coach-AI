@@ -698,6 +698,9 @@ export function parseGeminiJson(
     awards: asStringArray(obj.awards),
   };
 
+  const analysedPlayer = identity.selectedPlayerVisualDescription.trim();
+  if (analysedPlayer) response.analysedPlayer = analysedPlayer;
+
   if (options?.mode === 'PERFORMANCE') {
     const primary = parsePerformancePrimaryImprovement(obj);
     response.primaryImprovementArea = primary.primaryImprovementArea;

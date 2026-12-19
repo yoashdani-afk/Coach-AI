@@ -54,26 +54,21 @@ type DisplayPlan = {
   live: ProPlan | null;
 };
 
-const BENEFITS: Benefit[] = [
-  {
-    icon: 'videocam',
-    title: `${PRO_ANALYSES_PER_MONTH} analyses / month`,
-    body: `Up from ${FREE_TIER_ANALYSES_PER_MONTH} on Free — more clips, more coaching.`,
-    accent: '#00C853',
-  },
-  {
-    icon: 'trophy',
-    title: `${PRO_HOF_ENTRY_LIMIT} Hall of Fame slots`,
-    body: `Induct up to ${PRO_HOF_ENTRY_LIMIT} elite finishes (Free gets ${FREE_HOF_ENTRY_LIMIT}).`,
-    accent: '#F5C542',
-  },
-  {
-    icon: 'calendar',
-    title: 'Full Weekly Regimen',
-    body: 'A balanced 7-day plan around matches, recovery, and free time.',
-    accent: '#FF6B8A',
-  },
+const COMPARE: { label: string; free: string | boolean; pro: string | boolean }[] = [
+  { label: 'Clip analyses / month', free: String(FREE_TIER_ANALYSES_PER_MONTH), pro: String(PRO_ANALYSES_PER_MONTH) },
+  { label: 'Hall of Fame slots', free: String(FREE_HOF_ENTRY_LIMIT), pro: String(PRO_HOF_ENTRY_LIMIT) },
+  { label: 'Coaching reports & drills', free: true, pro: true },
+  { label: 'Weekly regimen', free: false, pro: true },
 ];
+
+const YEARLY_SAVING = Math.round(
+  (1 - parseFloat(PRO_YEARLY_PRICE_LABEL.replace(/[^0-9.]/g, '')) /
+    (parseFloat(PRO_MONTHLY_PRICE_LABEL.replace(/[^0-9.]/g, '')) * 12)) *
+    100,
+);
+const YEARLY_PER_MONTH = `€${(parseFloat(PRO_YEARLY_PRICE_LABEL.replace(/[^0-9.]/g, '')) / 12).toFixed(2)}`;
+
+const PRO_GREEN = '#00C853';
 
 const PLAN_META: Record<
   ProPlanKind,
@@ -81,26 +76,26 @@ const PLAN_META: Record<
 > = {
   yearly: {
     title: 'Yearly',
-    subtitle: 'Best value · billed annually',
+    subtitle: `${YEARLY_PER_MONTH} / month, billed yearly`,
     fallbackPrice: PRO_YEARLY_PRICE_LABEL,
     period: '/ year',
   },
   monthly: {
     title: 'Monthly',
-    subtitle: 'Flexible · cancel anytime',
+    subtitle: 'Billed every month',
     fallbackPrice: PRO_MONTHLY_PRICE_LABEL,
     period: '/ month',
   },
 };
 
-const PLAN_KINDS: ProPlanKind[] = ['monthly', 'yearly'];
+const PLAN_KINDS: ProPlanKind[] = ['yearly', 'monthly'];
 
 function reasonCopy(reason: PaywallReason): { eyebrow: string; headline: string } {
   switch (reason) {
     case 'analyses':
       return {
         eyebrow: 'Monthly limit reached',
-        headline: 'Train like the pros',
+        headline: 'Keep the coaching coming',
       };
     case 'hof':
       return {
@@ -109,13 +104,13 @@ function reasonCopy(reason: PaywallReason): { eyebrow: string; headline: string 
       };
     case 'weekly':
       return {
-        eyebrow: 'Weekly Regimen',
-        headline: 'Train like the pros',
+        eyebrow: 'Weekly regimen',
+        headline: 'Unlock your full week',
       };
     default:
       return {
         eyebrow: 'GoalX Pro',
-        headline: 'Train like the pros',
+        headline: 'Get coached on\nevery clip',
       };
   }
 }
@@ -168,7 +163,7 @@ export default function ProScreen() {
 
   const [livePlans, setLivePlans] = useState<ProPlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(canPurchase);
-  const [selectedKind, setSelectedKind] = useState<ProPlanKind>('monthly');
+  const [selectedKind, setSelectedKind] = useState<ProPlanKind>('yearly');
   const [busyAction, setBusyAction] = useState<'subscribe' | 'manage' | 'restore' | null>(null);
 
   const loadPlans = useCallback(async () => {
@@ -183,7 +178,7 @@ export default function ProScreen() {
       setLivePlans(next);
       setSelectedKind((current) => {
         if (next.some((plan) => plan.kind === current)) return current;
-        return next.find((plan) => plan.kind === 'monthly')?.kind ?? next[0]?.kind ?? 'monthly';
+        return next.find((plan) => plan.kind === 'yearly')?.kind ?? next[0]?.kind ?? 'yearly';
       });
     } finally {
       setPlansLoading(false);
@@ -342,173 +337,277 @@ export default function ProScreen() {
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <View style={pw.root}>
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(0,200,83,0.22)', 'rgba(0,200,83,0.05)', 'transparent']}
-        locations={[0, 0.4, 1]}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 340 }}
+        colors={['rgba(0,200,83,0.30)', 'rgba(0,200,83,0.08)', 'transparent']}
+        locations={[0, 0.35, 0.75]}
+        style={[StyleSheet.absoluteFill, { height: 520 }]}
       />
 
-      <View style={{ paddingTop: insets.top }} className="flex-1">
-        <View className="px-5 pt-2 pb-2 flex-row items-center">
-          <Pressable
-            onPress={leavePaywall}
-            className="w-10 h-10 items-center justify-center -ml-2"
-            accessibilityLabel="Go back"
-          >
-            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-          </Pressable>
-          <Text className="text-text-muted text-sm font-medium flex-1">Upgrade</Text>
+      <View style={[pw.top, { paddingTop: insets.top + 6 }]}>
+        <View style={{ width: 38 }} />
+        <View style={pw.badge}>
+          <Text style={pw.badgeTxt}>GOALX PRO</Text>
+        </View>
+        <Pressable onPress={leavePaywall} style={pw.round} accessibilityLabel="Close" hitSlop={8}>
+          <Ionicons name="close" size={20} color="#FFFFFF" />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 16 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {reason !== 'default' ? <Text style={pw.eyebrow}>{copy.eyebrow}</Text> : null}
+        <Text style={pw.h1}>{copy.headline}</Text>
+
+        <Text style={pw.lede}>
+          More clips analysed, more Hall of Fame slots and your full training week.
+        </Text>
+
+        <View style={pw.table}>
+          <View pointerEvents="none" style={pw.colHi} />
+          <View style={pw.row}>
+            <Text style={{ flex: 1 }} />
+            <Text style={[pw.head, { color: '#6B6B73' }]}>FREE</Text>
+            <Text style={[pw.head, { color: PRO_GREEN }]}>PRO</Text>
+          </View>
+          {COMPARE.map((r, i) => (
+            <View key={r.label} style={[pw.row, i > 0 && pw.rowLine]}>
+              <Text style={pw.rowLabel}>{r.label}</Text>
+              <CompareCell value={r.free} pro={false} />
+              <CompareCell value={r.pro} pro />
+            </View>
+          ))}
         </View>
 
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text className="text-primary text-xs font-bold uppercase tracking-[1.5px] mb-2">
-            {copy.eyebrow}
-          </Text>
-          <Text className="text-text-primary text-[40px] font-bold tracking-tight leading-[42px] mb-3">
-            {copy.headline}
-          </Text>
-          <Text className="text-text-secondary text-[16px] leading-6 mb-7">
-            One plan. More coaching every month — analyses, Hall of Fame, and a full weekly regimen.
-          </Text>
-
-          <View className="gap-3 mb-8">
-            {BENEFITS.map((benefit) => (
-              <View
-                key={benefit.title}
-                className="flex-row items-start gap-3.5 rounded-[22px] p-4"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.04)',
-                  borderWidth: 1,
-                  borderColor: `${benefit.accent}33`,
-                }}
+        <View style={{ gap: 10, marginTop: 16 }}>
+          {plansLoading ? <ActivityIndicator color={PRO_GREEN} style={{ marginBottom: 4 }} /> : null}
+          {displayPlans.map((plan) => {
+            const on = plan.kind === selectedDisplay.kind;
+            return (
+              <Pressable
+                key={plan.kind}
+                onPress={() => setSelectedKind(plan.kind)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                style={[pw.plan, on && pw.planOn]}
               >
-                <View
-                  className="w-12 h-12 rounded-2xl items-center justify-center"
-                  style={{ backgroundColor: `${benefit.accent}28` }}
-                >
-                  <Ionicons name={benefit.icon} size={22} color={benefit.accent} />
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={pw.planTitle}>{plan.title}</Text>
+                    {plan.kind === 'yearly' && YEARLY_SAVING > 0 ? (
+                      <View style={pw.tagSave}>
+                        <Text style={pw.tagSaveTxt}>SAVE {YEARLY_SAVING}%</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={pw.planPrice}>
+                    {plan.priceLabel}
+                    <Text style={pw.planUnit}> {plan.period}</Text>
+                  </Text>
+                  <Text style={pw.planSub}>{plan.subtitle}</Text>
                 </View>
-                <View className="flex-1 gap-1">
-                  <Text className="text-text-primary text-base font-bold">{benefit.title}</Text>
-                  <Text className="text-text-secondary text-sm leading-5">{benefit.body}</Text>
+                <View style={[pw.radio, on && pw.radioOn]}>
+                  {on ? <Ionicons name="checkmark" size={14} color="#06140B" /> : null}
                 </View>
-              </View>
-            ))}
-          </View>
+              </Pressable>
+            );
+          })}
+        </View>
 
-          <View
-            className="rounded-[24px] p-5 mb-4 overflow-hidden"
-            style={{ borderWidth: 1, borderColor: 'rgba(0,200,83,0.35)' }}
-          >
-            <LinearGradient
-              colors={['rgba(0,200,83,0.16)', 'rgba(13,13,15,0.4)']}
-              style={StyleSheet.absoluteFill}
-            />
-            <Text className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">
-              Choose your plan
-            </Text>
-            <View className="flex-row items-end gap-1.5 mb-1">
-              <Text className="text-text-primary text-4xl font-bold tracking-tight">
-                {selectedDisplay.priceLabel}
-              </Text>
-              <Text className="text-text-secondary text-base mb-1.5">{selectedDisplay.period}</Text>
-            </View>
-            <Text className="text-text-secondary text-sm leading-5 mb-4">
-              Monthly or yearly App Store plans. Cancel anytime.
-            </Text>
-
-            {plansLoading ? (
-              <View className="py-3 mb-2">
-                <ActivityIndicator color="#00C853" />
-              </View>
-            ) : null}
-
-            <View className="gap-2">
-              {displayPlans.map((plan) => {
-                const selected = plan.kind === selectedDisplay.kind;
-                return (
-                  <Pressable
-                    key={plan.kind}
-                    onPress={() => setSelectedKind(plan.kind)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    className="flex-row items-center justify-between rounded-2xl px-4 py-3"
-                    style={{
-                      backgroundColor: selected
-                        ? 'rgba(0,200,83,0.16)'
-                        : 'rgba(255,255,255,0.04)',
-                      borderWidth: 1,
-                      borderColor: selected
-                        ? 'rgba(0,200,83,0.55)'
-                        : 'rgba(255,255,255,0.08)',
-                    }}
-                  >
-                    <View className="flex-1 pr-3">
-                      <Text className="text-text-primary font-semibold">{plan.title}</Text>
-                      <Text className="text-text-muted text-xs mt-0.5">{plan.subtitle}</Text>
-                    </View>
-                    <Text className="text-text-primary font-bold">{plan.priceLabel}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          {isWeb ? (
-            <Text className="text-text-muted text-sm leading-5 mb-3">
-              Subscribe on iOS or Android with the same account — Pro syncs here automatically.
-            </Text>
-          ) : null}
-
-          {lastError ? (
-            <Text className="text-sm leading-5 mb-2" style={{ color: '#FF6B8A' }}>
-              {lastError}
-            </Text>
-          ) : null}
-        </ScrollView>
-
-        <View
-          className="px-5 pt-3 gap-3 border-t border-border bg-background"
-          style={{ paddingBottom: insets.bottom + 16 }}
-        >
-          <Button
-            label={`Subscribe — ${selectedDisplay.title}`}
-            onPress={() => void handleSubscribe()}
-            loading={busyAction === 'subscribe'}
-            disabled={busyAction !== null}
-            fullWidth
-            size="lg"
-          />
-          <Button
-            label="Restore purchases"
-            variant="ghost"
-            onPress={() => void handleRestore()}
-            loading={busyAction === 'restore'}
-            disabled={busyAction !== null}
-            fullWidth
-          />
-          <Button label="Not now" variant="ghost" onPress={leavePaywall} fullWidth />
-          <Text className="text-text-muted text-[11px] leading-4 text-center px-2">
-            Payment is charged to your Apple ID. Subscription renews unless cancelled at least 24
-            hours before the period ends. Manage in Settings → Apple ID → Subscriptions.
+        {isWeb ? (
+          <Text style={[pw.fine, { marginTop: 12 }]}>
+            Subscribe on iOS or Android with the same account — Pro syncs here automatically.
           </Text>
-          <View className="flex-row items-center justify-center gap-3 flex-wrap">
-            <Pressable onPress={() => openLegal(PRIVACY_POLICY_URL)} className="active:opacity-70">
-              <Text className="text-primary text-xs font-semibold">Privacy Policy</Text>
-            </Pressable>
-            <Text className="text-text-muted text-xs">·</Text>
-            <Pressable onPress={() => openLegal(TERMS_OF_USE_URL)} className="active:opacity-70">
-              <Text className="text-primary text-xs font-semibold">Terms of Use</Text>
-            </Pressable>
-          </View>
+        ) : null}
+        {lastError ? <Text style={pw.error}>{lastError}</Text> : null}
+      </ScrollView>
+
+      <View style={[pw.footer, { paddingBottom: insets.bottom + 8 }]}>
+        <View style={pw.assure}>
+          <Ionicons name="checkmark" size={15} color={PRO_GREEN} />
+          <Text style={pw.assureTxt}>Cancel anytime in your App Store settings</Text>
+        </View>
+        <Pressable
+          onPress={() => void handleSubscribe()}
+          disabled={busyAction !== null}
+          style={[pw.cta, busyAction !== null && { opacity: 0.85 }]}
+          accessibilityRole="button"
+        >
+          {busyAction === 'subscribe' ? (
+            <ActivityIndicator color="#06140B" />
+          ) : (
+            <Text style={pw.ctaTxt}>Continue with {selectedDisplay.title}</Text>
+          )}
+        </Pressable>
+        <Text style={pw.fine}>
+          {selectedDisplay.priceLabel} {selectedDisplay.period} · Renews automatically unless cancelled at least 24
+          hours before the period ends. Charged to your Apple ID.
+        </Text>
+        <View style={pw.links}>
+          <Pressable onPress={() => openLegal(TERMS_OF_USE_URL)} hitSlop={6}>
+            <Text style={pw.link}>Terms</Text>
+          </Pressable>
+          <Pressable onPress={() => openLegal(PRIVACY_POLICY_URL)} hitSlop={6}>
+            <Text style={pw.link}>Privacy</Text>
+          </Pressable>
+          <Pressable onPress={() => void handleRestore()} disabled={busyAction !== null} hitSlop={6}>
+            <Text style={pw.link}>{busyAction === 'restore' ? 'Restoring…' : 'Restore purchases'}</Text>
+          </Pressable>
         </View>
       </View>
     </View>
   );
 }
+
+function CompareCell({ value, pro }: { value: string | boolean; pro: boolean }) {
+  const color = pro ? PRO_GREEN : '#A0A0A8';
+  return (
+    <View style={pw.cell}>
+      {value === true ? (
+        <Ionicons name="checkmark" size={18} color={color} />
+      ) : value === false ? (
+        <Text style={{ color: '#4A4A52', fontWeight: '900' }}>—</Text>
+      ) : (
+        <Text style={{ color: pro ? PRO_GREEN : '#A0A0A8', fontWeight: '900', fontSize: 16 }}>{value}</Text>
+      )}
+    </View>
+  );
+}
+
+const pw = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#0D0D0F' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 6 },
+  round: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  badge: {
+    paddingHorizontal: 14,
+    height: 30,
+    borderRadius: 15,
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(0,200,83,0.5)',
+    backgroundColor: 'rgba(0,200,83,0.1)',
+  },
+  badgeTxt: { color: PRO_GREEN, fontWeight: '900', fontSize: 11.5, letterSpacing: 1.8 },
+  eyebrow: {
+    color: PRO_GREEN,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 2.2,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  h1: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+    fontSize: 30,
+    lineHeight: 34,
+    letterSpacing: -1,
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  lede: { color: '#A0A0A8', fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10, paddingHorizontal: 6 },
+  why: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  whyIc: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,200,83,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(0,200,83,0.3)',
+  },
+  whyTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: 15.5 },
+  whyBody: { color: '#8A8A92', fontWeight: '500', fontSize: 13.5, lineHeight: 18, marginTop: 2 },
+  table: {
+    marginTop: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 2,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#141417',
+  },
+  colHi: {
+    position: 'absolute',
+    top: 6,
+    bottom: 6,
+    right: 8,
+    width: 60,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0,200,83,0.6)',
+    backgroundColor: 'rgba(0,200,83,0.07)',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+  rowLine: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  rowLabel: { flex: 1, color: '#E4E4E8', fontWeight: '700', fontSize: 14 },
+  head: { width: 60, textAlign: 'center', fontWeight: '900', fontSize: 11, letterSpacing: 1 },
+  cell: { width: 60, alignItems: 'center' },
+  plan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  planOn: {
+    borderColor: PRO_GREEN,
+    backgroundColor: 'rgba(0,200,83,0.08)',
+    shadowColor: PRO_GREEN,
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  planTitle: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
+  planPrice: { color: '#FFFFFF', fontWeight: '900', fontSize: 22, letterSpacing: -0.6, marginTop: 2 },
+  planUnit: { color: '#6B6B73', fontSize: 14, fontWeight: '700' },
+  planSub: { color: '#6B6B73', fontWeight: '600', fontSize: 12.5, marginTop: 1 },
+  tagSave: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, backgroundColor: 'rgba(0,200,83,0.16)' },
+  tagSaveTxt: { color: PRO_GREEN, fontWeight: '900', fontSize: 10, letterSpacing: 0.8 },
+  radio: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOn: { borderColor: PRO_GREEN, backgroundColor: PRO_GREEN },
+  error: { color: '#FF6B8A', fontSize: 13, lineHeight: 18, marginTop: 12, textAlign: 'center' },
+  footer: { paddingHorizontal: 20, paddingTop: 10, backgroundColor: '#0D0D0F' },
+  assure: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginBottom: 10 },
+  assureTxt: { color: '#A0A0A8', fontWeight: '700', fontSize: 13 },
+  cta: {
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PRO_GREEN,
+    shadowColor: PRO_GREEN,
+    shadowOpacity: 0.4,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  ctaTxt: { color: '#06140B', fontWeight: '900', fontSize: 18 },
+  fine: { color: '#5C5C64', fontWeight: '500', fontSize: 11, lineHeight: 15, textAlign: 'center', marginTop: 8 },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 6 },
+  link: { color: '#8A8A92', fontWeight: '700', fontSize: 12, textDecorationLine: 'underline' },
+});

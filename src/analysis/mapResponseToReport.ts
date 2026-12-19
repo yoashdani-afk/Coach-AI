@@ -23,6 +23,7 @@ function baseFields(request: AnalysisRequestPayload, response: AnalysisResponse)
     title: response.title.trim() || 'Coaching analysis',
     summary: response.summary.trim(),
     playerSelection: request.playerSelection,
+    ...(response.analysedPlayer ? { analysedPlayer: response.analysedPlayer } : {}),
   };
 }
 
@@ -70,6 +71,7 @@ export function mapResponseToReport(
         biggestImprovement: firstOrJoin(response.improvements, response.betterOption),
         coachSummary: response.summary.trim(),
         trainingRecommendation: trainingTakeaway,
+        trainingSteps: response.trainingAdvice.map((s) => s.trim()).filter(Boolean),
         primaryImprovementArea: response.primaryImprovementArea ?? null,
         primaryImprovementReasoning: response.primaryImprovementReasoning ?? null,
         whatHappened: response.whatHappened.trim(),

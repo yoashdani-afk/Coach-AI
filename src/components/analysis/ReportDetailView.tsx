@@ -66,6 +66,20 @@ export function ReportDetailView({ report, bottomPadding = 24, footer }: ReportD
         <Text className="text-text-muted text-sm">
           {formatReportDate(report.createdAt)} · {clipLabel}
         </Text>
+        {report.analysedPlayer ? (
+          <View className="flex-row gap-2 bg-surface rounded-xl p-3 mt-1">
+            <Ionicons name="person-circle-outline" size={18} color="#00C853" style={{ marginTop: 1 }} />
+            <View className="flex-1 gap-0.5">
+              <Text className="text-text-secondary text-sm leading-5">
+                <Text className="text-text-primary font-semibold">Analysed: </Text>
+                {report.analysedPlayer}
+              </Text>
+              <Text className="text-text-muted text-xs leading-4">
+                Not you? Analyse the clip again and tap yourself in a clearer frame.
+              </Text>
+            </View>
+          </View>
+        ) : null}
         {report.mode === 'COACH_ME' && report.context ? (
           <View className="bg-surface rounded-xl p-3 mt-1">
             <Text className="text-text-muted text-xs uppercase tracking-wider mb-1">Your context</Text>
@@ -145,8 +159,20 @@ function PerformanceSections({
     router.push('/improve/session?lockedTarget=1');
   };
 
+  const trainingSteps =
+    report.trainingSteps && report.trainingSteps.length > 0
+      ? report.trainingSteps
+      : [report.trainingRecommendation];
+  const showBiggestImprovement = !(primaryArea && mappedSkill);
+
   return (
     <>
+      {report.coachSummary ? (
+        <ReportSection title="Coach's summary">
+          <Text className="text-text-primary text-base leading-6">{report.coachSummary}</Text>
+        </ReportSection>
+      ) : null}
+
       <ReportSection title="Category scores">
         <CategoryScoreList
           categories={report.categories}
@@ -197,24 +223,27 @@ function PerformanceSections({
         )}
       </ReportSection>
 
-      <ReportSection title="Biggest improvement area">
-        <Card variant="outlined">
-          <Text className="text-text-secondary text-base leading-6">{report.biggestImprovement}</Text>
-        </Card>
-      </ReportSection>
+      {showBiggestImprovement ? (
+        <ReportSection title="Biggest improvement area">
+          <Card variant="outlined">
+            <Text className="text-text-secondary text-base leading-6">{report.biggestImprovement}</Text>
+          </Card>
+        </ReportSection>
+      ) : null}
 
       <NarrativeSection title="A Better Option" text={report.betterOption} />
       <NarrativeSection title="Professional Insight" text={report.professionalInsight} />
 
-      <ReportSection title="Coach's summary">
-        <Text className="text-text-secondary text-base leading-6">{report.coachSummary}</Text>
-      </ReportSection>
-
-      <ReportSection title="Training recommendation">
-        <Card variant="outlined" className="bg-surface-elevated/50">
-          <Text className="text-text-primary text-base leading-6">
-            {report.trainingRecommendation}
-          </Text>
+      <ReportSection title={trainingSteps.length > 1 ? 'What to train' : 'Training recommendation'}>
+        <Card variant="outlined" className="gap-3">
+          {trainingSteps.map((step, i) => (
+            <View key={i} className="flex-row gap-3">
+              <View className="w-6 h-6 rounded-full bg-primary-muted items-center justify-center">
+                <Text className="text-primary text-xs font-bold">{i + 1}</Text>
+              </View>
+              <Text className="text-text-primary text-base leading-6 flex-1">{step}</Text>
+            </View>
+          ))}
         </Card>
       </ReportSection>
     </>

@@ -48,8 +48,14 @@ function useProtectedRoute() {
 
     if (!session && !inAuthGroup) {
       router.replace('/(onboarding)/welcome');
-    } else if (session && inAuthGroup && segments.at(1) !== 'setup') {
-      router.replace(hasCompleteProfile(profile) ? '/(tabs)' : '/(onboarding)/setup?edit=1');
+    } else if (session && inAuthGroup && segments.at(1) !== 'setup' && segments.at(1) !== 'quiz') {
+      router.replace(
+        hasCompleteProfile(profile)
+          ? '/(tabs)'
+          : profile
+            ? '/(onboarding)/setup?edit=1'
+            : '/(onboarding)/quiz',
+      );
     }
   }, [session, isLoading, segments, router, profile, hasHydrated]);
 }

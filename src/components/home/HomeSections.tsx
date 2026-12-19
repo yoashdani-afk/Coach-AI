@@ -356,37 +356,12 @@ function HowItWorksSheet({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 /** Top brand lockup — matches mock: GoalX + info control. */
-export function HomeBrandBar({ onInfoPress }: { onInfoPress: () => void }) {
+export function HomeBrandBar() {
   return (
-    <View className="flex-row items-center justify-between px-0.5 mb-1">
+    <View className="flex-row items-center px-0.5 mb-1">
       <Text style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.6, color: '#FFFFFF' }}>
         Goal<Text style={{ color: PRIMARY }}>X</Text>
       </Text>
-      <Pressable
-        onPress={onInfoPress}
-        accessibilityRole="button"
-        accessibilityLabel="How it works"
-        hitSlop={8}
-        className="w-10 h-10 items-center justify-center rounded-full active:opacity-70"
-        style={{ backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER }}
-      >
-        <View>
-          <Ionicons name="notifications-outline" size={20} color="#C8C8CE" />
-          <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 1,
-              width: 7,
-              height: 7,
-              borderRadius: 4,
-              backgroundColor: PRIMARY,
-              borderWidth: 1.5,
-              borderColor: SURFACE,
-            }}
-          />
-        </View>
-      </Pressable>
     </View>
   );
 }

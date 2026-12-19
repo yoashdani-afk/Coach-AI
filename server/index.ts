@@ -5,6 +5,7 @@ import cors from 'cors';
 import express from 'express';
 import multer from 'multer';
 import { handleAnalyseVideo } from './api/analyse-video.js';
+import { handleCoachChat } from './api/coach-chat.js';
 import { handleCancelTrackPlayerPreview, handleConfirmTrackPlayerPreview, handleTrackPlayerPreview } from './api/track-player-preview.js';
 import {
   handleCancelTrackingJob,
@@ -74,6 +75,10 @@ app.get('/health/ffmpeg', (_req, res) => {
 
 app.post('/api/analyse-video', upload.single('video'), (req, res) => {
   void handleAnalyseVideo(req, res);
+});
+
+app.post('/api/coach-chat', (req, res) => {
+  void handleCoachChat(req, res);
 });
 
 app.post('/api/tracking/jobs', upload.single('video'), (req, res) => {
