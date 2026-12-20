@@ -107,6 +107,21 @@ function calibrateCategoryScore(
 ): number {
   let score = raw;
 
+  if (input.mode === 'GOAL') {
+    // Goal tiers in the prompt already place the score (e.g. bicycle kick 9.5–10). Every goal report
+    // lists something to improve, so improvement-based caps would flatten every great goal to 8.9.
+    // Only rule kept: a perfect 10 cannot sit alongside listed improvements.
+    if (score >= 10 && input.improvements.some((item) => item.trim().length > 12)) {
+      score = 9.8;
+      capsApplied.push(`${label}: 10.0 → 9.8 — goal report lists improvement areas`);
+    }
+    if (hasPossessionUncertainty(input) && (label === 'Decision' || label === 'Composure') && score > 8.0) {
+      capsApplied.push(`${label}: capped at 8.0 — possession/outcome uncertainty in report`);
+      score = 8.0;
+    }
+    return roundScore(score);
+  }
+
   if (score >= 9.5 && input.improvements.length > 0) {
     score = Math.min(score, 8.9);
     capsApplied.push(`${label}: capped from ${raw} — report contains improvement areas`);
@@ -195,7 +210,7 @@ export function calibrateScores(input: ScoreCalibrationInput): ScoreCalibrationR
   }
 
   const hasMeaningfulImprovements = input.improvements.some((item) => item.trim().length > 12);
-  if (hasMeaningfulImprovements) {
+  if (hasMeaningfulImprovements && input.mode !== 'GOAL') {
     for (const score of scores) {
       if (score.value >= 10) {
         score.value = 8.9;

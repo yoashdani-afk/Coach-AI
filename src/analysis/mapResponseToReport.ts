@@ -91,7 +91,7 @@ export function mapResponseToReport(
         ...baseFields(request, response),
         mode: 'GOAL',
         categories,
-        overallScore: overallScoreFromCategories(categories, response),
+        overallScore: overallScoreFromCategories(categories, response, 'GOAL'),
         whyScoredThisWay: response.summary.trim(),
         excellentPoint: firstOrJoin(response.strengths, response.whatHappened),
         couldBeBetter: firstOrJoin(response.improvements, response.betterOption),

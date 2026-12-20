@@ -108,12 +108,14 @@ If involvement is uncertain, say so — do not invent actions.`;
 }
 
 function goalModeBlock(): string {
-  return `GOAL MODE RULES:
+  return `GOAL MODE RULES (Rate a Goal — the GOAL is the subject):
 1. First determine whether a goal actually occurs.
-2. Determine the sequence immediately leading to the goal.
-3. Determine whether the selected player is the shooter, assister, set-piece taker, supporting player, or not confidently involved.
-4. Never invent defensive actions or passes that are not visible.
-5. Base scores only on CONFIRMED involvement.`;
+2. Find the GOALSCORER: the player whose shot or header goes into the net. They are the player you analyse and score.
+3. The marker / reference images only show roughly where the user tapped. Players often tap a teammate, a defender or the wrong frame. If the marked player is not the goalscorer, analyse the goalscorer anyway. This overrides the "do not analyse the player nearest the ball" rule.
+4. stage1_playerIdentity, selectedPlayerTimeline and attribution describe the GOALSCORER. Treat the scorer's actions in the build-up and finish as CONFIRMED when they are clearly visible.
+5. Title and coaching are about the goal and how it was scored (the finish, the run, the touch before it). Never write a report about defending, tracking back or a player who did not score.
+6. If no goal is scored in the clip, say so plainly and score low; do not invent a goal.
+7. Never invent actions or passes that are not visible.`;
 }
 
 function modeTaskInstructions(mode: AnalysisRequestMetadata['mode']): string {
@@ -124,7 +126,7 @@ function modeTaskInstructions(mode: AnalysisRequestMetadata['mode']): string {
       // primaryImprovement rules live late (pre-schema) — avoid duplicating null-handling here.
       return `TASK: After timelines and identity verification, score performance using only CONFIRMED selected-player actions visible in the clip.`;
     case 'GOAL':
-      return `TASK: After timelines and identity verification, analyse the goal sequence and the selected player's CONFIRMED role.`;
+      return `TASK: Rate the goal. Identify the goalscorer, build the timelines around them, then analyse and score how the goal was scored.`;
   }
 }
 
@@ -204,7 +206,7 @@ Use reference crops to identify the marked player. Do not confuse them with near
 }
 
 /** System instruction — elite academy coach persona (stable across requests). */
-export function buildSystemInstruction(): string {
+export function buildSystemInstruction(mode?: AnalysisRequestMetadata['mode']): string {
   return `You are an experienced UEFA Pro Licence academy coach providing personalised video analysis to a football player.
 
 Watch the FULL clip before responding.
@@ -219,7 +221,11 @@ Rules:
 Build completePlayTimeline (objective) AND selectedPlayerTimeline (attributed) before writing coaching fields.
 Use CONFIRMED / PROBABLE / UNCONFIRMED honestly.
 
-CRITICAL: Do not analyse the player nearest the ball unless they are the marked player.`;
+${
+    mode === 'GOAL'
+      ? 'CRITICAL (Rate a Goal): analyse the GOALSCORER — the player who puts the ball in the net. The marked player is only a hint and is often wrong (a teammate, a defender or the referee). Never rate the referee or a player who did not score.'
+      : 'CRITICAL: Do not analyse the player nearest the ball unless they are the marked player.'
+  }`;
 }
 
 /** User prompt — reference frames, full video context, profile, and task. */
@@ -247,9 +253,15 @@ ${referenceImageCount > 2 ? 'Next) Clean full frame (no marker)' : ''}
 ${referenceImageCount > 3 ? 'Then) Full frame with corner marker pointing at the player' : ''}
 ${referenceImageCount > 4 ? 'Additional nearby-frame crops for identification' : ''}
 
-STAGE 1 — IDENTIFY the marked player. Return stage1_playerIdentity:
+${
+          metadata.mode === 'GOAL'
+            ? 'STAGE 1 — IDENTIFY THE GOALSCORER. The images above show where the user tapped; that is only a hint. If the marked player is not the one who scores (for example a teammate, defender or referee), ignore them and describe the goalscorer instead. Return stage1_playerIdentity for the GOALSCORER:'
+            : 'STAGE 1 — IDENTIFY the marked player. Return stage1_playerIdentity:'
+        }
 - selectedPlayerVisualDescription, selectedPlayerKitColor, selectedPlayerApproxPosition, selectedPlayerNearbyPlayers, identityConfidence`
-      : `PLAYER MARKER at ${focusTimestampSec.toFixed(1)}s (${region}). Return stage1_playerIdentity before timelines.`;
+      : metadata.mode === 'GOAL'
+        ? `PLAYER MARKER at ${focusTimestampSec.toFixed(1)}s (${region}) is only a hint. Return stage1_playerIdentity for the GOALSCORER before timelines.`
+        : `PLAYER MARKER at ${focusTimestampSec.toFixed(1)}s (${region}). Return stage1_playerIdentity before timelines.`;
 
   const videoBlock = `FULL VIDEO (display-oriented, upright):
 Analyse all ${clipDurationSec.toFixed(1)}s from start to finish.`;
@@ -269,6 +281,14 @@ Use "uncertain" when involvement was not visually confirmed.`;
       : 'SCORES: [] for COACH_ME.';
 
   const goalBlock = metadata.mode === 'GOAL' ? goalModeBlock() : '';
+
+  // Rate a Goal: a separate, explicit description of who scored, shown as "Analysed:" in the app.
+  // Decided FIRST (top of the JSON) so the tap / reference crops cannot pull it toward the wrong person.
+  const goalscorerSchema =
+    metadata.mode === 'GOAL'
+      ? `
+  "goalscorerDescription": "Decide this FIRST, before looking at the reference images: watch the moment the ball is struck into the net and describe THAT player (shirt, shorts, number, hair). Referees wear a different colour from both teams and never score.",`
+      : '';
 
   const performanceImprovementSchema =
     metadata.mode === 'PERFORMANCE'
@@ -308,7 +328,7 @@ ${scoringCalibrationBlock(metadata.mode)}
 ${primaryImprovementBlock(metadata.mode)}
 
 Return JSON (identity → timelines → attribution → coaching):
-{
+{${goalscorerSchema}
   "stage1_playerIdentity": {
     "selectedPlayerVisualDescription": "string",
     "selectedPlayerKitColor": "string",
@@ -376,5 +396,5 @@ Return JSON (identity → timelines → attribution → coaching):
 
 /** @deprecated Use buildSystemInstruction + buildUserPrompt */
 export function buildCoachingPrompt(metadata: AnalysisRequestMetadata): string {
-  return `${buildSystemInstruction()}\n\n${buildUserPrompt(metadata, 0)}`;
+  return `${buildSystemInstruction(metadata.mode)}\n\n${buildUserPrompt(metadata, 0)}`;
 }

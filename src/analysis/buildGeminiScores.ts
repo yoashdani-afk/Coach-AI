@@ -176,19 +176,32 @@ export function buildScoresFromGeminiResponse(
     };
   }).filter((category) => category.score > 0);
 
-  const calibrated = applyClientConsistencyCaps(categories, response);
+  // Rate a Goal: the server already places scores in fixed goal tiers; re-capping here would
+  // flatten every great goal to 8.5–8.9. Only stop a perfect 10 when improvements are listed.
+  const calibrated =
+    mode === 'GOAL'
+      ? categories.map((c) => ({
+          ...c,
+          score: response.improvements.length > 0 && c.score >= 10 ? 9.8 : c.score,
+        }))
+      : applyClientConsistencyCaps(categories, response);
   console.log('[ScoreCalibration] Client category scores', calibrated);
   return calibrated;
 }
 
 export function overallScoreFromCategories(
   categories: { score: number }[],
-  response?: AnalysisResponse
+  response?: AnalysisResponse,
+  mode?: AnalysisMode
 ): number {
   if (categories.length === 0) return 0;
 
   const values = categories.map((c) => c.score);
   const mean = values.reduce((acc, c) => acc + c, 0) / values.length;
+  if (mode === 'GOAL') {
+    // Rate a Goal: plain average of the category scores, so the same scores always give the same overall.
+    return Math.round(Math.min(10, Math.max(1, mean)) * 10) / 10;
+  }
   const min = Math.min(...values);
   const max = Math.max(...values);
 

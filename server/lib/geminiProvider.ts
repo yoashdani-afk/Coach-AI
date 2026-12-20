@@ -325,8 +325,10 @@ function buildContentParts(
   attempt: GenerateContentAttemptOptions,
   extraInstruction = ''
 ): Part[] {
-  const referenceImages = collectReferenceImages(groundingFrames);
-  const systemInstruction = buildSystemInstruction();
+  // Rate a Goal rates the goalscorer, not the tapped player, so close-ups of the tapped player
+  // are left out: they pulled the analysis toward whoever was tapped (e.g. the referee).
+  const referenceImages = metadata.mode === 'GOAL' ? [] : collectReferenceImages(groundingFrames);
+  const systemInstruction = buildSystemInstruction(metadata.mode);
   const userPrompt = buildUserPrompt(metadata, referenceImages.length, extraInstruction);
   const promptText = attempt.inlineSystemInstruction
     ? `${systemInstruction}\n\n${userPrompt}`
@@ -352,13 +354,15 @@ function buildGenerateContentPayload(
   attempt: GenerateContentAttemptOptions,
   extraInstruction = ''
 ): GenerateContentParameters {
-  const systemInstruction = buildSystemInstruction();
+  const systemInstruction = buildSystemInstruction(metadata.mode);
 
   const config: GenerateContentParameters['config'] = {
     responseMimeType: 'application/json',
-    temperature: 0.15,
+    temperature: metadata.mode === 'GOAL' ? 0 : 0.15,
     topP: 0.95,
     mediaResolution: MediaResolution.MEDIA_RESOLUTION_HIGH,
+    // Rate a Goal: a fixed seed keeps repeat uploads of the same clip on the same score.
+    ...(metadata.mode === 'GOAL' ? { seed: 7 } : {}),
   };
 
   if (!attempt.inlineSystemInstruction) {
@@ -481,7 +485,9 @@ async function analyzeViaInteractions(
 ): Promise<string> {
   logGeminiModel(modelName, INTERACTIONS_CREATE_ENDPOINT);
 
-  const referenceImages = collectReferenceImages(groundingFrames);
+  // Rate a Goal rates the goalscorer, not the tapped player, so close-ups of the tapped player
+  // are left out: they pulled the analysis toward whoever was tapped (e.g. the referee).
+  const referenceImages = metadata.mode === 'GOAL' ? [] : collectReferenceImages(groundingFrames);
   const userPrompt = buildUserPrompt(metadata, referenceImages.length, extraInstruction);
 
   const input: Array<
@@ -507,7 +513,7 @@ async function analyzeViaInteractions(
 
   const requestPayload = {
     model: modelName,
-    system_instruction: buildSystemInstruction(),
+    system_instruction: buildSystemInstruction(metadata.mode),
     input,
     generation_config: {
       temperature: 0.15,

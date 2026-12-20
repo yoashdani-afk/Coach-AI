@@ -698,7 +698,9 @@ export function parseGeminiJson(
     awards: asStringArray(obj.awards),
   };
 
-  const analysedPlayer = identity.selectedPlayerVisualDescription.trim();
+  // Rate a Goal analyses the goalscorer, who may not be the tapped player.
+  const goalscorer = options?.mode === 'GOAL' ? asString(obj.goalscorerDescription, '').trim() : '';
+  const analysedPlayer = goalscorer || identity.selectedPlayerVisualDescription.trim();
   if (analysedPlayer) response.analysedPlayer = analysedPlayer;
 
   if (options?.mode === 'PERFORMANCE') {
