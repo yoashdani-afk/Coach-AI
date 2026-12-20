@@ -2,7 +2,7 @@
   "expo": {
     "name": "GoalX",
     "slug": "coach-ai",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "coachai",
@@ -18,7 +18,8 @@
       "bundleIdentifier": "com.footballdani.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -46,7 +47,8 @@
           "photosPermission": "Allow GoalX to access your videos so you can upload clips for coaching feedback."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true
